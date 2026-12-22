@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en-NZ">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Syrup Watch</title>
+<meta name="claude:search" content="Prices for SodaStream syrups and CO2 cylinders for New Zealand, on two tabs, with a city picker for finding nearby stores. Prices are checked by hand and dated. The cheapest is listed first.">
+<style>
+:root{--bg:#f4f8f8;--card:#fff;--ink:#12262b;--mute:#54696e;--line:#d5e2e3;--accent:#c2255c}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1a1d;--card:#17262a;--ink:#e8f1f2;--mute:#9db3b7;--line:#2b4046;--accent:#ff7aa8}}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,sans-serif}
+main{max-width:520px;margin:auto;padding:24px 16px}
+h1{margin:0 0 12px;font-size:1.4rem} a{color:var(--accent)} .mute{color:var(--mute);font-size:.85rem}
+button{font:inherit;font-weight:700;padding:10px;border-radius:10px;border:2px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+#go{width:100%;background:var(--accent);border-color:var(--accent);color:var(--bg)} button:disabled{opacity:.5}
+nav{display:flex;gap:8px;margin-top:12px} nav button{flex:1} nav button[aria-selected=true]{border-color:var(--accent);color:var(--accent)}
+ul{list-style:none;padding:0} li{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)} li b{min-width:4.2em;font-size:1.15rem}
+</style>
+</head>
+<body><main>
+<h1>Syrup Watch</h1>
+<style>select{font:inherit;width:100%;padding:10px;border-radius:10px;border:2px solid var(--line);background:var(--card);color:var(--ink);margin:4px 0 0}</style>
+<label for="city">Your city</label>
+<select id="city"><option value="">Choose a city</option></select>
+<p class="mute">Prices shown are the same for every city. Your choice adds a map link to find each shop. Stock and shelf prices can differ.</p>
+<p id="status" class="mute"></p>
+<nav role="tablist"><button role="tab" id="t-syrup">Syrups</button><button role="tab" id="t-gas">CO2 cylinders</button></nav>
+<ul id="list"></ul>
+<p class="mute">Check the shop before you buy.</p>
+</main>
+<script>
+(async()=>{
+const $=i=>document.getElementById(i);
+let data={at:Date.parse('2026-12-22T16:00:00+13:00'),
+syrup:[{price:5.5,shop:'The Warehouse',item:'Tonic',note:'$10.99 for two, ends 29 Dec'},
+{price:6,shop:'The Warehouse',item:'$11.99 syrups',note:'buy 2, ends 29 Dec'},
+{price:6,shop:'Briscoes',item:'Pepsi Max, incl. Raspberry',note:'single bottle'}],
+gas:[{price:23,shop:'Briscoes',item:'Click-in, new',note:'online only',url:'https://www.briscoes.co.nz/product/1103730/sodastream-cqc-gas-on-shelf-cylinder-60-litre2/'},
+{price:27,shop:'Mitre 10',item:'Swap your empty',note:'in store',url:'https://www.mitre10.co.nz/services/sodastream-bottle-swap'}]};
+let tab=location.hash==='#gas'?'gas':'syrup';
+const sel=$('city');
+for(const c of ['Whangārei','Auckland','Hamilton','Tauranga','Rotorua','Gisborne','Napier','Hastings','New Plymouth','Whanganui','Palmerston North','Wellington','Nelson','Blenheim','Christchurch','Timaru','Queenstown','Dunedin','Invercargill']){const o=document.createElement('option');o.textContent=c;sel.appendChild(o)}
+try{sel.value=localStorage.getItem('syrup-city')||'';if(sel.selectedIndex<0)sel.value=''}catch(e){}
+sel.onchange=()=>{try{localStorage.setItem('syrup-city',sel.value)}catch(e){}draw()};
+const el=(t,x,p)=>{const e=document.createElement(t);if(x)e.textContent=x;p.appendChild(e);return e};
+const date=()=>'Checked '+new Date(data.at).toLocaleDateString('en-NZ',{day:'numeric',month:'long'});
+function draw(){
+  for(const t of ['syrup','gas'])$('t-'+t).setAttribute('aria-selected',t===tab);
+  const ul=$('list');ul.textContent='';
+  const rows=(data[tab]||[]).filter(r=>Number(r.price)>0).sort((a,b)=>a.price-b.price);
+  if(!rows.length)el('li','Nothing found. Try Refresh later.',ul);
+  for(const r of rows){const li=el('li','',ul);el('b','$'+Number(r.price).toFixed(2),li);const d=el('div','',li);
+    const list=tab==='syrup'&&(/warehouse/i.test(r.shop)?'https://www.thewarehouse.co.nz/c/home-garden-appliances/home-appliances/kitchen-appliances/soda-machines/sodastream':/briscoes/i.test(r.shop)?'https://www.briscoes.co.nz/shop-by-brand/sodastream/':'');
+    const url=list||r.url;
+    if(/^https:\/\//.test(url)){const a=el('a',r.shop,d);a.href=url;a.target='_blank';a.rel='noopener'}else el('span',r.shop,d);
+    el('div',[r.item,r.note].filter(Boolean).join(' · '),d).className='mute';
+    if(sel.value&&r.note!=='online only'){const m=el('a','Find in '+sel.value,el('div','',d));m.href='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(r.shop+' '+sel.value+' New Zealand');m.target='_blank';m.rel='noopener';m.className='mute';m.style.color='var(--accent)'}}
+}
+for(const t of ['syrup','gas'])$('t-'+t).onclick=()=>{tab=t;history.replaceState(null,'','#'+t);draw()};
+addEventListener('hashchange',()=>{tab=location.hash==='#gas'?'gas':'syrup';draw()});
+$('status').textContent=date();draw();
+})();
+</script>
+</body></html>
